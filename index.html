@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Interactive Bidirectional Search Algorithm Visualizer — watch BFS expand simultaneously from start and goal nodes." />
+  <title>Bidirectional Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+
+  <!-- Full-screen map canvas -->
+  <main id="app-main">
+    <section id="canvas-area">
+      <canvas id="graph-canvas"></canvas>
+      <div id="canvas-tooltip" class="tooltip" style="display:none;"></div>
+      <div id="canvas-overlay" class="overlay">
+        <p>Select a map preset to begin.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Top-left routing panel (Google Maps style) -->
+  <div class="floating-panel route-panel" id="route-panel">
+    <!-- Header/Title -->
+    <div class="panel-header" id="panel-toggle" style="cursor: pointer;">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+      </div>
+      <h1 style="flex: 1;">Bidirectional Search</h1>
+      <button class="toggle-btn" aria-label="Toggle Panel" style="background:none; border:none; color:var(--text-secondary); cursor:pointer;">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+    </div>
+
+    <div class="panel-content" id="route-panel-content">
+      <!-- Direction Inputs -->
+      <div class="directions-container">
+        <div class="timeline">
+          <div class="dot start-dot"></div>
+          <div class="line"></div>
+          <div class="pin goal-pin">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/></svg>
+          </div>
+        </div>
+        <div class="inputs">
+          <div class="input-row">
+            <select id="start-select" aria-label="Start Node"></select>
+          </div>
+          <div class="input-row">
+            <select id="goal-select" aria-label="Goal Node"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Map Preset and Speed Control -->
+      <div class="control-row">
+        <div class="control-group">
+          <label for="map-select">Map</label>
+          <select id="map-select">
+            <option value="city">City Grid</option>
+            <option value="metro">Metro Network</option>
+            <option value="random">Random Graph</option>
+            <option value="maze">Maze</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="speed-range">Speed</label>
+          <input type="range" id="speed-range" min="1" max="10" value="7" />
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="action-row">
+        <button id="btn-run" class="btn btn-primary">Run</button>
+        <button id="btn-step" class="btn btn-secondary">Step</button>
+        <button id="btn-reset" class="btn btn-ghost">Reset</button>
+        <button id="btn-compare" class="btn btn-ghost">Compare</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Floating Panel (Bottom Right) -->
+  <div class="floating-panel stats-panel">
+    <div class="stat-header">
+      <span class="status-indicator"></span>
+      <span id="val-status" class="status-text">Idle</span>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-item">
+        <span class="stat-label">Step</span>
+        <span class="stat-val" id="val-step">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label flex-label"><span class="swatch swatch-forward"></span> Forward</span>
+        <span class="stat-val" id="val-forward">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label flex-label"><span class="swatch swatch-backward"></span> Backward</span>
+        <span class="stat-val" id="val-backward">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Total</span>
+        <span class="stat-val" id="val-total">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Path</span>
+        <span class="stat-val path-val" id="val-path">—</span>
+      </div>
+    </div>
+
+    <!-- Comparison Section -->
+    <div id="comparison-section" class="comparison-section" style="display:none;">
+      <div class="divider"></div>
+      <div class="compare-title">Efficiency vs BFS</div>
+      <div class="compare-bar">
+        <div class="compare-row">
+          <span class="compare-label">Bidirectional</span>
+          <div class="bar-track"><div class="bar-fill bar-bi" id="bar-bi"></div></div>
+          <span class="compare-num" id="compare-bi">0</span>
+        </div>
+        <div class="compare-row">
+          <span class="compare-label">Standard BFS</span>
+          <div class="bar-track"><div class="bar-fill bar-bfs" id="bar-bfs"></div></div>
+          <span class="compare-num" id="compare-bfs">0</span>
+        </div>
+      </div>
+      <div class="savings" id="savings-text"></div>
+    </div>
+  </div>
+
+  <script src="graph-data.js"></script>
+  <script src="search.js"></script>
+  <script src="renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
